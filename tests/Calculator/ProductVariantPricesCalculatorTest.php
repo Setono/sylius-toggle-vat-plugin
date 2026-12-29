@@ -213,4 +213,46 @@ final class ProductVariantPricesCalculatorTest extends TestCase
 
         $this->assertSame($expectedPrice, $result);
     }
+
+    /** @test */
+    public function it_applies_the_vat_rules_to_the_lowest_price_before_a_discount(): void
+    {
+        $productVariant = $this->prophesize(ProductVariantInterface::class)->reveal();
+        $zone = $this->prophesize(ZoneInterface::class)->reveal();
+        $taxRate = $this->prophesize(TaxRateInterface::class);
+        $taxRate->isIncludedInPrice()->willReturn(false);
+
+        $channel = $this->prophesize(ChannelInterface::class);
+        $channel->getDefaultTaxZone()->willReturn($zone);
+
+        $context = ['channel' => $channel->reveal(), 'vat_context_aware' => true];
+
+        $this->taxRateResolver->resolve($productVariant, ['zone' => $zone])->willReturn($taxRate->reveal());
+        $this->taxCalculator->calculate(1000, $taxRate->reveal())->willReturn(230);
+        $this->vatContext->displayWithVat()->willReturn(true);
+
+        $this->assertSame(1230, $this->calculatorWithLowestPrice(1000)->calculateLowestPriceBeforeDiscount($productVariant, $context));
+        $this->assertSame(1000, $this->calculatorWithLowestPrice(1000)->calculateLowestPriceBeforeDiscount($productVariant, ['channel' => $channel->reveal()]), 'without the VAT context');
+    }
+
+    /** @test */
+    public function it_returns_no_lowest_price_before_a_discount_when_the_decorated_calculator_has_none(): void
+    {
+        $productVariant = $this->prophesize(ProductVariantInterface::class)->reveal();
+        $context = ['channel' => $this->prophesize(ChannelInterface::class)->reveal(), 'vat_context_aware' => true];
+
+        $this->assertNull($this->calculatorWithLowestPrice(null)->calculateLowestPriceBeforeDiscount($productVariant, $context));
+        // Sylius 1.12's calculator does not know the method
+        $this->assertNull($this->calculator->calculateLowestPriceBeforeDiscount($productVariant, $context));
+    }
+
+    private function calculatorWithLowestPrice(?int $lowestPrice): ProductVariantPricesCalculator
+    {
+        return new ProductVariantPricesCalculator(
+            new LowestPriceCalculator($lowestPrice),
+            $this->taxRateResolver->reveal(),
+            $this->taxCalculator->reveal(),
+            $this->vatContext->reveal(),
+        );
+    }
 }

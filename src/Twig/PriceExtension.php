@@ -27,7 +27,7 @@ final class PriceExtension extends AbstractExtension
                 continue;
             }
 
-            if (!in_array($name, ['sylius_calculate_price', 'sylius_calculate_original_price'])) {
+            if (!in_array($name, ['sylius_calculate_price', 'sylius_calculate_original_price', 'sylius_calculate_lowest_price'])) {
                 $filters[] = $filter;
 
                 continue;
