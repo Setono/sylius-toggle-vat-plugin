@@ -42,6 +42,8 @@ final class PriceExtensionLowestPriceTest extends TestCase
 
     /**
      * Calls the filter for a variant that has the given lowest price, with 25 % VAT
+     *
+     * @psalm-suppress DeprecatedClass Sylius 1.14 deprecates the PriceHelper, which Sylius 1.12's extension needs
      */
     private function call(string $name, ?int $lowestPrice): mixed
     {
