@@ -6,7 +6,6 @@ namespace Setono\SyliusToggleVatPlugin\Twig;
 
 use Sylius\Bundle\CoreBundle\Twig\PriceExtension as BasePriceExtension;
 use Twig\Extension\AbstractExtension;
-use Twig\Node\Node;
 use Twig\TwigFilter;
 use Webmozart\Assert\Assert;
 
@@ -100,7 +99,7 @@ final class PriceExtension extends AbstractExtension
             'is_variadic' => $filter->isVariadic(),
             // Deferring to getSafe() carries over both 'is_safe' and 'is_safe_callback', neither of which can be
             // read back directly
-            'is_safe_callback' => static fn (Node $filterArgs): ?array => $filter->getSafe($filterArgs),
+            'is_safe_callback' => $filter->getSafe(...),
             'preserves_safety' => $filter->getPreservesSafety(),
             'pre_escape' => $filter->getPreEscape(),
             // The version and the suggested alternative are only readable through methods Twig has itself

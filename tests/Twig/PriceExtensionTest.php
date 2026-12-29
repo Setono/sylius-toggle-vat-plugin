@@ -35,7 +35,7 @@ final class PriceExtensionTest extends TestCase
     /** @test */
     public function it_exposes_the_same_filters_as_the_decorated_extension(): void
     {
-        $names = static fn (TwigFilter $filter): string => $filter->getName();
+        $names = static fn (TwigFilter $filter): mixed => $filter->getName();
 
         $this->assertSame(
             array_map($names, $this->decoratedExtension()->getFilters()),
