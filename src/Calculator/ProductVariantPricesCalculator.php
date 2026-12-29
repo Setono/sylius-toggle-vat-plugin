@@ -44,6 +44,25 @@ final class ProductVariantPricesCalculator implements ProductVariantPricesCalcul
     }
 
     /**
+     * Sylius 1.13 and up looks for this method on the outermost calculator, and takes the price itself for the lowest
+     * price when it is not there. Sylius 1.12's calculator doesn't have it, and then there is no lowest price
+     */
+    public function calculateLowestPriceBeforeDiscount(ProductVariantInterface $productVariant, array $context): ?int
+    {
+        if (!method_exists($this->decorated, 'calculateLowestPriceBeforeDiscount')) {
+            return null;
+        }
+
+        /** @var int|null $lowestPrice */
+        $lowestPrice = $this->decorated->calculateLowestPriceBeforeDiscount($productVariant, $context);
+        if (null === $lowestPrice) {
+            return null;
+        }
+
+        return $this->resolve($productVariant, $context, static fn (): int => $lowestPrice);
+    }
+
+    /**
      * @param callable():int $defaultPrice
      */
     private function resolve(ProductVariantInterface $productVariant, array $context, callable $defaultPrice): int
