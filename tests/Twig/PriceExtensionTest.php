@@ -29,17 +29,17 @@ final class PriceExtensionTest extends TestCase
     {
         $this->calculator = $this->prophesize(ProductVariantPricesCalculatorInterface::class);
 
-        $this->extension = new PriceExtension(
-            new BasePriceExtension(new PriceHelper($this->calculator->reveal())),
-        );
+        $this->extension = new PriceExtension($this->decoratedExtension());
     }
 
     /** @test */
     public function it_exposes_the_same_filters_as_the_decorated_extension(): void
     {
+        $names = static fn (TwigFilter $filter): string => $filter->getName();
+
         $this->assertSame(
-            ['sylius_calculate_price', 'sylius_calculate_original_price', 'sylius_has_discount'],
-            array_map(static fn (TwigFilter $filter): string => $filter->getName(), $this->extension->getFilters()),
+            array_map($names, $this->decoratedExtension()->getFilters()),
+            array_map($names, $this->extension->getFilters()),
         );
     }
 
@@ -80,11 +80,8 @@ final class PriceExtensionTest extends TestCase
     /** @test */
     public function it_leaves_other_filters_untouched(): void
     {
-        $decorated = new BasePriceExtension(new PriceHelper($this->calculator->reveal()));
-        $extension = new PriceExtension($decorated);
-
-        $original = $this->filterNamed($decorated->getFilters(), 'sylius_has_discount');
-        $passedThrough = $this->filterNamed($extension->getFilters(), 'sylius_has_discount');
+        $original = $this->filterNamed($this->decoratedExtension()->getFilters(), 'sylius_has_discount');
+        $passedThrough = $this->filterNamed($this->extension->getFilters(), 'sylius_has_discount');
 
         // The decorated extension builds a new filter object on every call, so identity is not available here.
         // A filter that was rebuilt by the decorator would carry a closure rather than the helper callable
@@ -115,6 +112,14 @@ final class PriceExtensionTest extends TestCase
         $this->assertSame([], $this->extension->getTests());
         $this->assertSame([], $this->extension->getTokenParsers());
         $this->assertSame([], $this->extension->getNodeVisitors());
+    }
+
+    /**
+     * @psalm-suppress DeprecatedClass Sylius 1.14 deprecates the PriceHelper, which Sylius 1.12's extension needs
+     */
+    private function decoratedExtension(): BasePriceExtension
+    {
+        return new BasePriceExtension(new PriceHelper($this->calculator->reveal()));
     }
 
     private function callFilter(string $name, ProductVariantInterface $productVariant, array $context): mixed
